@@ -1,5 +1,5 @@
 // BG channel. Only the exact public repository and its stable latest release.
-const bgVersion='0.3.0',repo='HA-HUB-I/smartbox-ly2803-updates';
+const bgVersion='0.4.0',repo='HA-HUB-I/smartbox-ly2803-updates';
 const api='https://api.github.com/repos/'+repo;
 const github='https://github.com/'+repo;
 const semver=/^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;

@@ -5,7 +5,7 @@
 b{font-size:20px;letter-spacing:-.7px}b i{color:#65dfbd;font-style:normal}small,footer,summary,p{color:#b4c5d3}small,label{font:12px monospace;letter-spacing:1px}h1{font-size:clamp(26px,5vw,39px);line-height:1.13;margin:20px 0 8px;letter-spacing:-1px}h2{font-size:18px;margin:0 0 10px}
 section{padding:21px;border-radius:16px;background:#1a2631;border:1px solid #344452;margin:14px 0}article{padding:24px 0 10px}p{margin:7px 0 15px;font-size:14px}
 .row{border-top:1px solid #334453;padding:12px 0;color:#b4c5d3}.row span{color:white;font-family:monospace;font-size:15px;overflow-wrap:anywhere}button,a{font:600 14px system-ui;cursor:pointer;background:#65dfbd;border:0;border-radius:9px;color:#0d2525;padding:12px 17px;text-decoration:none;display:inline-block}button:disabled{opacity:.6}summary{cursor:pointer}label{color:#65dfbd}#dot{display:inline-block;background:currentColor;border-radius:50%;height:8px;width:8px;margin-right:8px}footer{font-size:12px;margin:25px 0}code{overflow-wrap:anywhere}#notice{color:#ffc977}[hidden]{display:none}
-</style><main><header><b>Smart<i>Box</i></b><small>AI2303CP &nbsp; / &nbsp; BG 0.3.0</small></header>
+</style><main><header><b>Smart<i>Box</i></b><small>AI2303CP &nbsp; / &nbsp; BG 0.4.0</small></header>
 <article><label id="tag"><i id="dot"></i><span id="mode">ПРОВЕРКА</span></label>
 <h1 id="status">Изчакване на отговор</h1><p id="subtitle">Проверка на връзката с адаптера</p>
 <button id="reload">Обнови статуса</button></article>
@@ -16,6 +16,11 @@ section{padding:21px;border-radius:16px;background:#1a2631;border:1px solid #344
 <div class="row pc">USB режим <span id="usb">—</span></div>
 <div class="row pc">DHU <span id="dhu">—</span></div>
 <div class="row pc">Поддържане на връзката <span id="awake">—</span></div></section>
+<section id="diag" hidden><h2>Диагностика на адаптера</h2>
+<p>Последните 120 записа от текущото зареждане. Времето е в секунди от старта. Запази файла преди изключване.</p>
+<button id="trace">Прочети журнала</button> <a href="/js/bgdiag.txt" download="smartbox-log.txt">Запази TXT</a>
+<pre id="lines" style="max-height:18rem;overflow:auto" aria-live="polite"></pre>
+<details><summary>Какво показват полетата?</summary><p>aa_pid е номерът на процеса за Android Auto. Промяна при растящо време подсказва рестарт на услугата. usb и wifi показват състоянието на интерфейсите. unknown означава липса на данни. Кратки прекъсвания под секунда могат да останат незабелязани.</p></details></section>
 <!--bg--><section><h2>Обновяване от производителя</h2>
 <div class="row">Подготвена основа <span>26042017.2803.2</span></div>
 <div class="row">Пакет за Android Auto <span>raa.crt · 21.12.2026</span></div>
@@ -30,6 +35,20 @@ const el=id=>document.getElementById(id),set=(id,t)=>el(id).textContent=t??'—'
 const local=['127.0.0.1','localhost'].includes(location.hostname);
 document.querySelectorAll('.pc').forEach(e=>e.hidden=!local);el('device').hidden=local||location.protocol==='file:';
 set('source',local?'Локален монитор · Windows':'SmartBox · Wi-Fi');
+el('diag').hidden=local||location.protocol==='file:';
+el('trace').onclick=async()=>{
+ if(el('trace').disabled)return;
+ el('trace').disabled=true;
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
+ try{
+ const r=await fetch('/js/bgdiag.txt',{cache:'no-store',signal:c.signal});
+ if(!r.ok)throw Error();
+ const text=(await r.text()).trim();
+ if(text.length>32768||!text.startsWith('t=')||text.includes('<'))throw Error();
+ set('lines',text.split('\n').reverse().join('\n'))
+ }catch{set('lines','Няма достъпен журнал. Провери връзката и опитай отново.')}
+ finally{clearTimeout(t);el('trace').disabled=false}
+};
 async function read(path){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(path,{cache:'no-store',signal:c.signal});if(!r.ok)throw Error();return await r.json()}finally{clearTimeout(t)}}
 function updateText(n){
  if(n===1||n===2)return 'Обновяването е в ход. Не прекъсвай захранването и не изпращай файла повторно.';

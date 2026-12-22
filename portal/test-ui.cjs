@@ -13,6 +13,13 @@ async function check(local){
  assert.match(el('progress').textContent,/захранването/);assert.match(ctx.updateText(3),/завършен/);assert.match(ctx.updateText(4),/Грешка/);assert.equal(ctx.updateText(null),'');assert.equal(el('device').hidden,local);
  assert.deepEqual(calls.filter(x=>x.startsWith("/")),[local?'/state':'/cgi-bin/index.cgi?id=host']);
  if(local){await el('versions').onclick();assert.match(el('result').textContent,/Съвпада/)}
+ assert.equal(el('diag').hidden,local);
+ if(!local){
+ ctx.fetch=async url=>({ok:url==='/js/bgdiag.txt',text:async()=> 't=1 first\nt=2 second'});
+ await el('trace').onclick();assert.equal(el('lines').textContent,'t=2 second\nt=1 first');
+ ctx.fetch=async()=>({ok:true,text:async()=>'<html>'});
+ await el('trace').onclick();assert.match(el('lines').textContent,/Няма/);
+ }
  ctx.fetch=async()=>{throw Error()};await el('reload').onclick();assert.equal(el('mode').textContent,'ОФЛАЙН');
  assert.equal(el('fw').textContent,'—');
 }
