@@ -17,6 +17,8 @@ async function check(local){
  if(!local){
  ctx.fetch=async url=>({ok:url==='/js/bgdiag.txt',text:async()=> 't=1 first\nt=2 second'});
  await el('trace').onclick();assert.equal(el('lines').textContent,'t=2 second\nt=1 first');
+ ctx.fetch=async url=>({ok:url==='/js/bgprev.txt',text:async()=> 't=10 previous'});
+ await el('prev').onclick();assert.equal(el('lines').textContent,'t=10 previous');
  ctx.fetch=async()=>({ok:true,text:async()=>'<html>'});
  await el('trace').onclick();assert.match(el('lines').textContent,/Няма/);
  }

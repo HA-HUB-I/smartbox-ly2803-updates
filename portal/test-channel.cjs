@@ -2,7 +2,7 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
 let fields={},resp,interval,urls=[];
 const el=k=>fields[k]??={removeAttribute(k){delete this[k]}};
 const repo='HA-HUB-I/smartbox-ly2803-updates';
-function release(v='0.5.0'){
+function release(v='0.6.0'){
  const name='AI2303CP-ly2803-BG-'+v+'.img';
  return {draft:false,prerelease:false,published_at:'2026-12-22',tag_name:'v'+v,assets:[{name,digest:'sha256:'+'1'.repeat(64),size:6320173,state:'uploaded',browser_download_url:'https://github.com/'+repo+'/releases/download/v'+v+'/'+name}]}
 }
@@ -21,11 +21,11 @@ async function test(){
  assert.equal(interval,3600000);
  assert.equal(urls[0],'https://api.github.com/repos/'+repo+'/releases/latest');
  assert.equal(el('downloadbg').href,resp.assets[0].browser_download_url);
- for(const fn of [r=>r.draft=true,r=>r.prerelease=true,r=>r.tag_name='v0.5.0-rc',r=>r.assets[0].name='other.img',r=>r.assets[0].digest=null,r=>r.assets[0].size=9,r=>r.assets[0].browser_download_url='https://invalid.example/file',r=>r.assets.push(r.assets[0])]){
+ for(const fn of [r=>r.draft=true,r=>r.prerelease=true,r=>r.tag_name='v0.6.0-rc',r=>r.assets[0].name='other.img',r=>r.assets[0].digest=null,r=>r.assets[0].size=9,r=>r.assets[0].browser_download_url='https://invalid.example/file',r=>r.assets.push(r.assets[0])]){
   resp=release();fn(resp);await ctx.checkBG();assert.equal(el('downloadbg').hidden,true);assert.equal(el('downloadbg').href,undefined);assert.match(el('githubstatus').textContent,/изискванията/);
  }
- for(const v of ['0.1.0','0.2.0','0.3.0','0.4.0','0.10.0','1.0.0']){
-  resp=release(v);await ctx.checkBG();assert.equal(el('downloadbg').hidden,['0.1.0','0.2.0','0.3.0','0.4.0'].includes(v))
+ for(const v of ['0.1.0','0.2.0','0.3.0','0.4.0','0.5.0','0.10.0','1.0.0']){
+  resp=release(v);await ctx.checkBG();assert.equal(el('downloadbg').hidden,['0.1.0','0.2.0','0.3.0','0.4.0','0.5.0'].includes(v))
  }
  resp=404;await ctx.checkBG();assert.match(el('githubstatus').textContent,/няма стабилна/);
  resp=403;await ctx.checkBG();assert.match(el('githubstatus').textContent,/ограничи/);

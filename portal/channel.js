@@ -1,5 +1,5 @@
 // BG channel. Only the exact public repository and its stable latest release.
-const bgVersion='0.4.0',repo='HA-HUB-I/smartbox-ly2803-updates';
+const bgVersion='0.5.0',repo='HA-HUB-I/smartbox-ly2803-updates';
 const api='https://api.github.com/repos/'+repo;
 const github='https://github.com/'+repo;
 const semver=/^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
@@ -53,7 +53,7 @@ async function checkBG(){
  if(e.message!=='404')throw e;
  const meta=await gitRead('');
  if(meta.full_name!==repo||meta.owner?.id!==4613768||meta.private!==false)throw Error('repo');
- set('githubstatus','Все още няма стабилна версия в GitHub.');return
+ set('githubstatus','Все още няма стабилна версия с IMG. Тестовите издания с код са в „Всички издания“.');return
  }
  const a=selectBG(r);
  set('githubstatus','BG '+a.version+' · '+(a.order>0?'По-нова от този портал':a.order<0?'По-стара от този портал':'Съвпада с този портал'));
