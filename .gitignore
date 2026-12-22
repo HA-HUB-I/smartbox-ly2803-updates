@@ -1,0 +1,5 @@
+portal/index.html
+__pycache__/
+*.img
+*.crt
+*.log
