@@ -3,3 +3,10 @@ __pycache__/
 *.img
 *.crt
 *.log
+
+/inputs/
+/release-*/
+*.bin
+*.squashfs
+*.class
+*.zip

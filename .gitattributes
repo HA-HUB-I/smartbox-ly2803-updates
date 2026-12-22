@@ -1,1 +1,4 @@
 portal/* text eol=lf
+
+*.png binary
+portal/package/** text eol=lf

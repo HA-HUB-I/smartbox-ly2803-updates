@@ -5,7 +5,7 @@
 b{font-size:20px;letter-spacing:-.7px}b i{color:#65dfbd;font-style:normal}small,footer,summary,p{color:#b4c5d3}small,label{font:12px monospace;letter-spacing:1px}h1{font-size:clamp(26px,5vw,39px);line-height:1.13;margin:20px 0 8px;letter-spacing:-1px}h2{font-size:18px;margin:0 0 10px}
 section{padding:21px;border-radius:16px;background:#1a2631;border:1px solid #344452;margin:14px 0}article{padding:24px 0 10px}p{margin:7px 0 15px;font-size:14px}
 .row{border-top:1px solid #334453;padding:12px 0;color:#b4c5d3}.row span{color:white;font-family:monospace;font-size:15px;overflow-wrap:anywhere}button,a{font:600 14px system-ui;cursor:pointer;background:#65dfbd;border:0;border-radius:9px;color:#0d2525;padding:12px 17px;text-decoration:none;display:inline-block}button:disabled{opacity:.6}summary{cursor:pointer}label{color:#65dfbd}#dot{display:inline-block;background:currentColor;border-radius:50%;height:8px;width:8px;margin-right:8px}footer{font-size:12px;margin:25px 0}code{overflow-wrap:anywhere}#notice{color:#ffc977}[hidden]{display:none}
-</style><main><header><b>Smart<i>Box</i></b><small>AI2303CP &nbsp; / &nbsp; BG 0.5.0</small></header>
+</style><main><header><b>Smart<i>Box</i></b><small>AI2303CP &nbsp; / &nbsp; BG 0.6.0 RC2</small></header>
 <article><label id="tag"><i id="dot"></i><span id="mode">ПРОВЕРКА</span></label>
 <h1 id="status">Изчакване на отговор</h1><p id="subtitle">Проверка на връзката с адаптера</p>
 <button id="reload">Обнови статуса</button></article>
@@ -17,11 +17,11 @@ section{padding:21px;border-radius:16px;background:#1a2631;border:1px solid #344
 <div class="row pc">DHU <span id="dhu">—</span></div>
 <div class="row pc">Поддържане на връзката <span id="awake">—</span></div></section>
 <section id="diag" hidden><h2>Диагностика на адаптера</h2>
-<p>Текущият журнал пази 120 записа в RAM. Предишният съдържа последната запазена извадка от UDISK, ако е налична. Времето е в секунди от старта.</p>
+<p>До 120 записа в RAM. При разпознато обновяване диагностиката спира до рестарт. При monitor=no статусът не е достъпен и журналът остава само в RAM. Архивът в UDISK е изключен по подразбиране. Времето е в секунди от старта.</p>
 <button id="trace">Прочети журнала</button> <a href="/js/bgdiag.txt" download="smartbox-log.txt">Запази TXT</a>
-<p><button id="prev">Предишно зареждане</button> <a href="/js/bgprev.txt" download="smartbox-previous.txt">Запази предишния TXT</a></p>
+<p><button id="prev">Последен архив</button> <a href="/js/bgprev.txt" download="smartbox-previous.txt">Запази предишния TXT</a></p>
 <p id="which" role="status"></p><pre id="lines"  style="max-height:18rem;overflow:auto" aria-live="polite"></pre>
-<details><summary>Какво показват полетата?</summary><p>boot отличава отделните зареждания. aa_pid показва всички процеси на Android Auto. Промяна само на един номер може да е нормална. pstore показва наличие на системен запис. kernel показва разпознато събитие в текущия системен журнал. Тези полета сами не установяват причината за рестарт. usb и wifi показват състоянието на интерфейсите. unknown означава липса на данни. Кратки прекъсвания под секунда могат да останат незабелязани.</p></details></section>
+<details><summary>Какво показват полетата?</summary><p>За запис при следващо зареждане е нужен празен файл bg-persist.on в UDISK. Файлът bg-diag.off изключва диагностиката. boot отличава отделните зареждания. aa_pid показва всички процеси на Android Auto. Промяна само на един номер може да е нормална. pstore показва наличие на системен запис. kernel показва разпознато събитие в текущия системен журнал. Тези полета сами не установяват причината за рестарт. usb и wifi показват състоянието на интерфейсите. unknown означава липса на данни. Кратки прекъсвания под секунда могат да останат незабелязани.</p></details></section>
 <!--bg--><section><h2>Обновяване от производителя</h2>
 <div class="row">Подготвена основа <span>26042017.2803.2</span></div>
 <div class="row">Пакет за Android Auto <span>raa.crt · 21.12.2026</span></div>
@@ -34,7 +34,7 @@ section{padding:21px;border-radius:16px;background:#1a2631;border:1px solid #344
 <script>
 const el=id=>document.getElementById(id),set=(id,t)=>el(id).textContent=t??'—';
 const local=['127.0.0.1','localhost'].includes(location.hostname);
-document.querySelectorAll('.pc').forEach(e=>e.hidden=!local);el('device').hidden=local||location.protocol==='file:';
+document.querySelectorAll('.pc').forEach(e=>e.hidden=!local);el('device').hidden=true;
 set('source',local?'Локален монитор · Windows':'SmartBox · Wi-Fi');
 el('diag').hidden=local||location.protocol==='file:';
 el('trace').onclick=()=>showLog(false);
@@ -42,11 +42,12 @@ el('prev').onclick=()=>showLog(true);
 async function showLog(previous){
  if(el('trace').disabled)return;
  el('trace').disabled=el('prev').disabled=true;
- set('which',previous?'Предишна извадка от UDISK':'Текущо зареждане');
+ set('which',previous?'Последен архив от UDISK':'Текущо зареждане');
  set('lines','Зареждане…');
  const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
  try{
  const r=await fetch(previous?'/js/bgprev.txt':'/js/bgdiag.txt',{cache:'no-store',signal:c.signal});
+ if(r.status===404){set('lines',previous?'Няма архив от предишно зареждане.':'Журналът липсва (HTTP 404). Провери дали диагностиката е изключена.');return}
  if(!r.ok)throw Error();
  const text=(await r.text()).trim();
  if(text.length>32768||!text.startsWith('t=')||text.includes('<'))throw Error();
@@ -56,7 +57,9 @@ async function showLog(previous){
 };
 async function read(path){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(path,{cache:'no-store',signal:c.signal});if(!r.ok)throw Error();return await r.json()}finally{clearTimeout(t)}}
 function updateText(n){
- if(n===1||n===2)return 'Обновяването е в ход. Не прекъсвай захранването и не изпращай файла повторно.';
+ if(n===0)return 'Няма активно обновяване.';
+ if(n===1)return 'Подготовка на обновяването. Код 1 не потвърждава запис. Не прекъсвай захранването и не повтаряй качването.';
+ if(n===2)return 'Обновяването е в ход. Не прекъсвай захранването и не изпращай файла повторно.';
  if(n===3)return 'Записът е завършен. След рестарт провери версията на устройството и портала.';
  if(Number.isInteger(n)&&n>3)return 'Грешка при обновяване. Запази кода и провери устройството преди нов опит.';
  return ''
@@ -70,9 +73,9 @@ async function refresh(){
  set('mode',live?'ПОРТАЛЪТ ОТГОВАРЯ':'НЯМА ЖИВИ ДАННИ ОТ ПОРТАЛА');
  set('status',local?j.usb:'SmartBox · '+(j.sys?.appver||'Без връзка'));
  set('subtitle',local?j.detail:'Преглед на състоянието без промяна на настройките.');
- set('progress',live?updateText(j.update):'');set('fw',j.sys?.appver);for(const n of ['aa','update','usb','dhu','awake'])set(n,j[n]);
+ if(!local){el('device').hidden=location.protocol==='file:'||!live||j.update!==0}set('progress',live?updateText(j.update):'');set('fw',j.sys?.appver);for(const n of ['aa','update','usb','dhu','awake'])set(n,j[n]);
  set('when','Проверка · '+new Date().toLocaleTimeString('bg-BG'))
- }catch(e){set('progress','');set('status','Няма връзка');set('mode','ОФЛАЙН');el('tag').style.color='#ffc977';set('subtitle','Провери връзката и дали мониторът работи.');for(const n of ['aa','update','usb','dhu','awake','fw','when'])set(n,'—')}
+ }catch(e){el('device').hidden=true;set('progress','');set('status','Няма връзка');set('mode','ОФЛАЙН');el('tag').style.color='#ffc977';set('subtitle','Провери връзката и дали мониторът работи.');for(const n of ['aa','update','usb','dhu','awake','fw','when'])set(n,'—')}
  finally{el('reload').disabled=false}
 }
 el('versions').onclick=async()=>{set('result','Проверка…');try{let v=await read('/version');set('result','Публикувана версия · '+v.appver+' · '+(v.appver==='26042017.2803.2'?'Съвпада с основата':'Различна от основата'))}catch{set('result','Няма потвърждение от сървъра.')}};

@@ -1,5 +1,25 @@
 #!/bin/sh
-# Bounded snapshots in RAM and on mounted UDISK.
+# Run only from volatile storage. Unlink the private copy after sh has opened it.
+case "$1" in
+ /tmp/bg-run.[0-9]*) if [ "$0" = "$1/diag" ]; then rm -f "$0"; rmdir "$1"; fi ;;
+esac
+cd / || exit 0
+idle() {
+ monitored=no
+ [ ! -e /mnt/UDISK/bg-diag.off ] || return 1
+ for flag in /sys/class/misc/ly_misc_dev/ly/update /sys/devices/virtual/misc/ly_misc_dev/ly/update; do
+  [ -r "$flag" ] || continue
+  value=
+  read -r value <"$flag" || :
+  case "$value" in
+   0|ly_update_status=0) monitored=yes; return 0 ;;
+   [1-9]*|ly_update_status=[1-9]*) return 1 ;;
+  esac
+ done
+ # No readable state: stay in RAM and never use persistent writes.
+ return 0
+}
+idle || exit 0
 out=/tmp/ota/www/js/bgdiag.txt
 [ -d /tmp/ota/www/js ] || exit 0
 lock=/tmp/bgdiag.lock
@@ -36,13 +56,13 @@ prev=/tmp/ota/www/js/bgprev.txt
 saved=0
 lastsave=-10
 persist=off
-if [ -r /proc/mounts ] && [ ! -L "$store" ] && grep -q ' /mnt/UDISK ' /proc/mounts &&
+if [ "$monitored" = yes ] && [ -f /mnt/UDISK/bg-persist.on ] && [ ! -L /mnt/UDISK/bg-persist.on ] && [ -r /proc/mounts ] && [ ! -L "$store" ] && grep -q ' /mnt/UDISK ' /proc/mounts &&
  df -k /mnt/UDISK | awk 'END { exit !($4+0 >= 256) }' &&
  (mkdir -m 700 "$store" 2>/dev/null || [ -d "$store" ]); then
  persist=ready
  if [ -f "$store/latest" ] && [ ! -L "$store/latest" ]; then
   # Only accept records in this logger's own format.
-  head -c 8192 "$store/latest" | grep -E '^t=[0-9.]+ mode=(android|carplay) aa_pid=([0-9 ]+|absent|unknown) usb=[a-zA-Z0-9_ -]+ wifi=[a-zA-Z0-9_-]+ boot=[a-z0-9]+ pstore=[a-z]+ kernel=[a-z_]+ persist=[a-z]+$' >"$lock/previous"
+  head -c 8192 "$store/latest" | grep -E '^t=[0-9.]+ mode=(android|carplay) aa_pid=([0-9 ]+|absent|unknown) usb=[a-zA-Z0-9_ -]+ wifi=[a-zA-Z0-9_-]+ boot=[a-z0-9]+ pstore=[a-z]+ kernel=[a-z_]+ persist=[a-z]+( monitor=(yes|no))?$' >"$lock/previous"
   if [ -s "$lock/previous" ]; then mv -f "$lock/previous" "$prev"; fi
   rm -f "$lock/previous"
  fi
@@ -51,7 +71,11 @@ checkpoint() {
  [ "$persist" = ready ] && [ "$saved" -lt 6 ] || return 0
  sec=$(echo "$up" | cut -d. -f1)
  [ "$((sec-lastsave))" -ge 5 ] || return 0
- [ ! -d "$store/latest" ] || return 0
+ idle || exit 0
+ [ "$monitored" = yes ] || return 0
+ [ -f /mnt/UDISK/bg-persist.on ] && [ ! -L /mnt/UDISK/bg-persist.on ] && [ ! -L "$store" ] && [ ! -L "$store/latest" ] && [ ! -d "$store/latest" ] || return 0
+ grep -q ' /mnt/UDISK ' /proc/mounts || return 0
+ df -k /mnt/UDISK | awk 'END { exit !($4+0 >= 256) }' || return 0
  temp=$(mktemp "$store/part.XXXXXX") || { persist=error; return 0; }
  if tail -n 16 "$out" >"$temp" && mv -f "$temp" "$store/latest"; then
   saved=$((saved+1))
@@ -63,7 +87,7 @@ checkpoint() {
 }
 
 last= tick=0
-while :; do
+while idle; do
  read -r up rest </proc/uptime || exit 0
  usb=unknown
  for file in /sys/class/udc/*/state /sys/class/android_usb/android0/state; do
@@ -83,7 +107,7 @@ while :; do
  [ ! -f /mnt/UDISK/ly_linktype_aa ] || mode=android
  if [ -z "$last" ] || [ "$tick" -ge 15 ] || [ "$aa" != "$oldaa" ]; then check_kernel; fi
  oldaa=$aa
- state="mode=$mode aa_pid=$aa usb=$usb wifi=$wifi boot=$boot pstore=$pstore kernel=$kernel persist=$persist"
+ state="mode=$mode aa_pid=$aa usb=$usb wifi=$wifi boot=$boot pstore=$pstore kernel=$kernel persist=$persist monitor=$monitored"
  if [ "$state" != "$last" ] || [ "$tick" -ge 15 ]; then
   {
    if [ -s "$out" ]; then tail -n 119 "$out" || exit 0; fi

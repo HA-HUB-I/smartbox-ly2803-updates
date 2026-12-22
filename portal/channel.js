@@ -1,5 +1,5 @@
 // BG channel. Only the exact public repository and its stable latest release.
-const bgVersion='0.5.0',repo='HA-HUB-I/smartbox-ly2803-updates';
+const bgVersion='0.6.0',repo='HA-HUB-I/smartbox-ly2803-updates';
 const api='https://api.github.com/repos/'+repo;
 const github='https://github.com/'+repo;
 const semver=/^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
@@ -11,7 +11,7 @@ function compareBG(a,b){
 function selectBG(r){
  if(r.draft!==false||r.prerelease!==false||!r.published_at||!Array.isArray(r.assets))throw Error('unstable');
  if(typeof r.tag_name!=='string'||r.tag_name[0]!=='v')throw Error('tag');
- const version=r.tag_name.slice(1),order=compareBG(version,bgVersion);
+ const version=r.tag_name.slice(1),order=version===bgVersion?1:compareBG(version,bgVersion);
  const name='AI2303CP-ly2803-BG-'+version+'.img';
  const images=r.assets.filter(a=>a.name===name);
  if(images.length!==1)throw Error('asset');
@@ -56,7 +56,7 @@ async function checkBG(){
  set('githubstatus','Все още няма стабилна версия с IMG. Тестовите издания с код са в „Всички издания“.');return
  }
  const a=selectBG(r);
- set('githubstatus','BG '+a.version+' · '+(a.order>0?'По-нова от този портал':a.order<0?'По-стара от този портал':'Съвпада с този портал'));
+ set('githubstatus','BG '+a.version+' · '+(a.version===bgVersion?'Стабилно издание след RC2':a.order>0?'По-нова от този портал':a.order<0?'По-стара от този портал':'Съвпада с този портал'));
  set('hashbg',a.hash);el('digestbg').hidden=false;
  if(a.order>0){
  activeImage=a;el('verifybox').hidden=!globalThis.crypto?.subtle;
